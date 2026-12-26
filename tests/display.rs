@@ -141,3 +141,28 @@ fn ansi_sink_works() {
 
     assert_eq!(buf, "\x1b[37m0x80\x1b[39m(\x1b[38;5;6mrbp\x1b[39m)");
 }
+
+#[test]
+#[cfg(feature="alloc")]
+fn test_opt_impls() {
+    use yaxpeax_arch::display::InstructionTextSink;
+
+    let mut s = String::with_capacity(512);
+    let mut sink = unsafe { InstructionTextSink::new(&mut s) };
+
+    // getting a bit funky with it so we can find this function in the object and check there is no
+    // `call`.
+    #[inline(never)]
+    fn example_write_lt32(s: &mut InstructionTextSink, param: usize) -> Result<(), core::fmt::Error> {
+        use yaxpeax_arch::display::DisplaySink;
+        static LT32_STRINGS: &'static [&'static str] = &["the", "quick", "brown", "fox", "jumps"];
+        if param >= LT32_STRINGS.len() {
+            unsafe { std::hint::unreachable_unchecked(); }
+        }
+        unsafe { s.write_lt_32(LT32_STRINGS[param]) }
+    }
+
+    example_write_lt32(&mut sink, std::hint::black_box(4)).expect("succeeds");
+    std::mem::drop(sink);
+    assert_eq!(s, "jumps");
+}

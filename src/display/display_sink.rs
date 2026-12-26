@@ -5,8 +5,13 @@ use core::fmt;
 #[path="./display_sink/imp_x86.rs"]
 mod imp;
 
+// likewise, `imp_aarch64.rs` has `asm!()` macros, and so is arch-specific.
+#[cfg(all(feature="alloc", target_arch = "aarch64"))]
+#[path="./display_sink/imp_aarch64.rs"]
+mod imp;
+
 // for other architectures, fall back on possibly-slower portable functions.
-#[cfg(all(feature="alloc", not(target_arch = "x86_64")))]
+#[cfg(all(feature="alloc", all(not(target_arch = "x86_64"), not(target_arch = "aarch64"))))]
 #[path="./display_sink/imp_generic.rs"]
 mod imp;
 
